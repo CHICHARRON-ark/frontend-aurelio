@@ -35,25 +35,43 @@ export function Registro() {
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   return (
     <Phone bare>
-      <div className="avatar" style={{ margin: "8px 0" }}>S</div>
-      <h1 className="t">Regístrate</h1>
-      <p className="lead">Para contratar servicios y comprar refacciones en San Luis Río Colorado.</p>
-      <div className="label">Nombre</div>
-      <input className="field" value={form.name} onChange={set("name")} autoComplete="name" />
-      <div className="label">Correo</div>
-      <input className="field" value={form.email} onChange={set("email")} autoComplete="email" />
-      {error && <div className="err">{error}</div>}
-      <div className="label">Teléfono</div>
-      <input className="field" value={form.phone} onChange={set("phone")} autoComplete="tel" />
-      <div className="label">Contraseña</div>
-      <input className="field" type="password" value={form.password} onChange={set("password")} autoComplete="new-password" />
-      <p className="note">Puedes crear la cuenta con los campos vacíos.</p>
-      <button className="btn" onClick={() => {
-        const message = demo.register(form);
-        setError(message);
-        if (!message) nav("/app");
-      }}>Crear cuenta</button>
-      <button className="btn ghost" onClick={() => nav("/app/entrar")}>Ya tengo cuenta</button>
+      <div className="auth-top">
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <div className="mark">S</div>
+          <div>
+            <b>Crear cuenta</b>
+            <span>Registro · RF-01</span>
+          </div>
+        </div>
+        <div className="auth-side-copy">
+          <b style={{ fontSize: 28, fontFamily: "var(--display)", fontWeight: 700 }}>Únete a ServiFix</b>
+          <p>Contrata técnicos verificados y compra refacciones para recoger en San Luis Río Colorado.</p>
+        </div>
+      </div>
+      <div className="auth-meta">
+        <div><strong>Cobertura</strong>San Luis Río Colorado</div>
+        <div><strong>Dominios</strong>Gmail, Outlook, Yahoo…</div>
+      </div>
+      <div className="auth-panel">
+        <h1 className="t" style={{ fontSize: 24 }}>Regístrate</h1>
+        <p className="lead">Para contratar servicios y comprar refacciones.</p>
+        <div className="label">Nombre</div>
+        <input className="field" value={form.name} onChange={set("name")} autoComplete="name" placeholder="Ana García" />
+        <div className="label">Correo</div>
+        <input className="field" value={form.email} onChange={set("email")} autoComplete="email" placeholder="ana.garcia@gmail.com" />
+        <div className="label">Teléfono</div>
+        <input className="field" value={form.phone} onChange={set("phone")} autoComplete="tel" placeholder="653 120 4488" />
+        <div className="label">Contraseña</div>
+        <input className="field" type="password" value={form.password} onChange={set("password")} autoComplete="new-password" />
+        <p className="note">Mínimo 8 caracteres. Solo Gmail, Outlook, Hotmail, Live, iCloud o Yahoo. ServiFix no guarda la contraseña en texto plano.</p>
+        {error && <div className="err">{error}</div>}
+        <button className="btn" onClick={() => {
+          const message = demo.register(form);
+          setError(message);
+          if (!message) nav("/app");
+        }}>Crear cuenta</button>
+        <button className="btn ghost" onClick={() => nav("/app/entrar")}>Ya tengo cuenta</button>
+      </div>
     </Phone>
   );
 }
@@ -61,30 +79,54 @@ export function Registro() {
 export function Entrar() {
   const nav = useNavigate();
   const demo = useDemo();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState("ana.garcia@gmail.com");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   return (
     <Phone bare>
-      <div className="avatar" style={{ margin: "8px 0" }}>S</div>
-      <h1 className="t">Entra a ServiFix</h1>
-      <p className="lead">Para contratar, comprar y seguir tu servicio.</p>
-      <div className="label">Correo</div>
-      <input className="field" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-      <div className="label">Contraseña</div>
-      <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-      <button className="btn" onClick={() => {
-        const message = demo.login(email, password, false);
-        setError(message);
-        if (!message) {
-          const user = demo.state.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
-            || demo.state.users.find((u) => u.role === "cliente");
-          nav(routeFor(user));
-        }
-      }}>Entrar</button>
-      <button className="btn ghost" onClick={() => nav("/app/registro")}>Crear cuenta</button>
-      {error && <div className="err" style={{ marginTop: 8 }}>{error}</div>}
-      <p className="note">Cualquier correo y contraseña abre la app. Si el correo existe, entra esa cuenta.</p>
+      <div className="auth-top">
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <div className="mark">S</div>
+          <div>
+            <b>ServiFix</b>
+            <span>Contrata, compra y sigue tu servicio</span>
+          </div>
+        </div>
+        <div className="auth-side-copy">
+          <b style={{ fontSize: 28, fontFamily: "var(--display)", fontWeight: 700 }}>Servicios técnicos a un toque</b>
+          <p>Electricistas, plomeros, mecánicos y jardineros verificados. Sin mapa ni chat: cita, pago y seguimiento por estados.</p>
+        </div>
+      </div>
+      <div className="auth-meta">
+        <div><strong>Cobertura</strong>San Luis Río Colorado</div>
+        <div><strong>Sesión</strong>7 días en la app</div>
+      </div>
+      <div className="auth-panel">
+        <h1 className="t" style={{ fontSize: 24 }}>Entra a ServiFix</h1>
+        <p className="lead">Usa tu correo y contraseña. Si fallan, la app no se abre.</p>
+        <div className="label">Correo</div>
+        <input className="field" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+        <div className="label">Contraseña</div>
+        <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder="Mínimo 8 caracteres" />
+        {error && <div className="err">{error}</div>}
+        <button className="btn" onClick={() => {
+          const message = demo.login(email, password, false);
+          setError(message);
+          if (!message) {
+            const user = demo.state.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+            nav(routeFor(user));
+          }
+        }}>Entrar</button>
+        <button className="btn ghost" onClick={() => nav("/app/registro")}>Crear cuenta</button>
+        <details className="auth-accounts">
+          <summary>Cuentas de demostración</summary>
+          <ul>
+            <li>Cliente · <code>ana.garcia@gmail.com</code> · <code>servifix</code></li>
+            <li>Técnico · <code>carlos.mendez@gmail.com</code> · <code>servifix</code></li>
+            <li>Admin (web) · <code>fernando.velazquez@gmail.com</code></li>
+          </ul>
+        </details>
+      </div>
     </Phone>
   );
 }
@@ -102,20 +144,22 @@ export function Inicio() {
   const first = demo.me?.name?.split(" ")[0] || "";
   return (
     <Phone tab="inicio">
-      <div className="row">
-        <div>
-          <p className="hello">Hola, {first}</p>
-          <h1 className="t">¿Qué necesitas resolver hoy?</h1>
+      <section className="hero-band">
+        <div className="row">
+          <div>
+            <p className="hello">Hola, {first}</p>
+            <h1 className="t">¿Qué necesitas resolver hoy?</h1>
+          </div>
+          <button className="sq" onClick={() => nav("/app/avisos")} aria-label="Avisos">
+            🔔{alerts.length > 0 && <span className="nbadge">{alerts.length}</span>}
+          </button>
         </div>
-        <button className="sq" onClick={() => nav("/app/avisos")} aria-label="Avisos">
-          🔔{alerts.length > 0 && <span className="nbadge">{alerts.length}</span>}
-        </button>
-      </div>
-      <div className="search">
-        <input className="input" placeholder="Oficio, servicio o técnico" value={demo.state.filters.query} onChange={(e) => demo.setQuery(e.target.value)} />
-        <button className="sq" onClick={() => nav("/app/filtros")} aria-label="Filtros">☰</button>
-      </div>
-      <p className="small">San Luis Río Colorado</p>
+        <div className="search">
+          <input className="input" placeholder="Ejemplo: fuga, luz, pasto" value={demo.state.filters.query} onChange={(e) => demo.setQuery(e.target.value)} />
+          <button className="sq" onClick={() => nav("/app/filtros")} aria-label="Filtros">☰</button>
+        </div>
+        <div className="location-chip">📍 San Luis Río Colorado</div>
+      </section>
       {found.map((t) => (
         <TechRow key={t.id} initials={t.initials} name={t.name} meta={`${t.oficio} · ${demo.modality(t)}`} stars={Math.round(t.rating)} line={`${t.rating} · desde $${demo.fromPrice(t)}`} onClick={() => nav(`/app/tecnico/${t.id}`)} />
       ))}
@@ -135,7 +179,7 @@ export function Inicio() {
         ))}
       </div>
       <button className="banner" onClick={() => nav("/app/tienda")}>
-        <span>Tienda ServiFix</span>
+        <span>TIENDA SERVIFIX</span>
         <b>Refacciones para recoger</b>
         <span>Precio y piezas visibles. Las recoges con el técnico. Sin envío a domicilio.</span>
       </button>

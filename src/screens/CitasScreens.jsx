@@ -33,12 +33,12 @@ export function Citas() {
       <h1 className="t">Citas</h1>
       {mine.length === 0 && <p className="note">No tienes citas. Cuando agendes un servicio, aparece aquí.</p>}
       {mine.map((o) => (
-        <div className="card" key={o.id}>
-          <button className="card flat" style={{ padding: 0, margin: 0 }} onClick={() => nav(`/app/citas/${o.id}`)}>
+        <div className="card flat" key={o.id}>
+          <button type="button" className="link" style={{ display: "block", width: "100%", textAlign: "left", color: "inherit" }} onClick={() => nav(`/app/citas/${o.id}`)}>
             <div className="row"><b>{o.service}</b><span className="price">${o.price}</span></div>
             <div className="small">{o.status === "esperando" ? "Sin técnico" : demo.nameOf(o.techId)} · {o.when}{o.where === "en su local" ? " · en su local" : ""}</div>
           </button>
-          <div className="row" style={{ marginTop: 6 }}>
+          <div className="row" style={{ marginTop: 8 }}>
             <span className={`pill ${PILL[o.status] || "mute"}`}>{o.status[0].toUpperCase() + o.status.slice(1)}</span>
             {o.status === "en camino" && <span className="small">Ya no se puede cancelar</span>}
             {canCancel(o.status) && <button className="link" onClick={() => nav(`/app/citas/cancelar/${o.id}`)}>Cancelar</button>}
@@ -200,8 +200,9 @@ export function Pago() {
         <div className="small">{parts ? `${product?.name} · refacción · comisión $0` : `${order.service} · servicio terminado`}</div>
       </div>
       {error && <div className="err" style={{ marginTop: 8 }}>{error}</div>}
-      <div className="label">Número de tarjeta</div>
-      <input className="field" inputMode="numeric" autoComplete="cc-number" placeholder="16 números" value={card} onChange={(e) => setCard(e.target.value)} />
+      <p className="note">Stripe en modo de pruebas. ServiFix no guarda el número. Para un pago exitoso usa 4242 4242 4242 4242.</p>
+      <div className="label">Número</div>
+      <input className="field" inputMode="numeric" autoComplete="cc-number" placeholder="4242 4242 4242 4242" value={card} onChange={(e) => setCard(e.target.value)} />
       <div className="grid2">
         <div>
           <div className="label">Vence</div>
@@ -212,7 +213,6 @@ export function Pago() {
           <input className="field" inputMode="numeric" autoComplete="cc-csc" placeholder="123" value={cvc} onChange={(e) => setCvc(e.target.value)} />
         </div>
       </div>
-      <p className="note">El cargo queda registrado en ServiFix. El número no se guarda.</p>
       <button className="btn" onClick={() => {
         const message = demo.pay(parts ? { card, exp, cvc, parts } : { card, exp, cvc, orderId: order.id });
         setError(message);

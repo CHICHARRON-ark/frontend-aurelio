@@ -11,14 +11,15 @@ export function Pedidos() {
   const fresh = mine.filter((o) => o.status === "por aceptar").length;
   return (
     <TechPhone tab="pedidos">
+      <div className="kicker">App del técnico</div>
       <div className="row">
         <h1 className="t">Pedidos</h1>
         <span className="pill warn">{fresh} nuevo{fresh === 1 ? "" : "s"}</span>
       </div>
-      <p className="lead">{tech?.name} · {tech?.oficio}</p>
+      <p className="lead">{tech?.name} · el aviso entra en cuanto el usuario agenda.</p>
       {mine.length === 0 && <p className="note">Cuando un cliente agende contigo, el pedido aparece aquí.</p>}
       {mine.map((o) => (
-        <button className="card" key={o.id} onClick={() => nav(o.status === "por aceptar" ? `/tecnico/pedido/${o.id}` : `/tecnico/estado/${o.id}`)}>
+        <button className="card flat" key={o.id} onClick={() => nav(o.status === "por aceptar" ? `/tecnico/pedido/${o.id}` : `/tecnico/estado/${o.id}`)}>
           <div className="row"><b>{o.service} · ${o.price}</b><span className={`pill ${statusPill(o.status)}`}>{statusLabel(o.status)}</span></div>
           <div className="small">{demo.nameOf(o.clientId)} · {o.when} · {o.where}<br />{o.address}</div>
         </button>

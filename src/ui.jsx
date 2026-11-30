@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { apiBaseUrl } from "./api";
 import { useDemo } from "./demo";
 
 const ICONS = {
@@ -218,6 +219,7 @@ export function AdminShell({ active, children }) {
   const demo = useDemo();
   const name = demo.me?.name || "Administrador";
   const initials = name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase();
+  const dataSource = demo.isMock ? "Mock local (frontend)" : `API ${apiBaseUrl}`;
   return (
     <div className="admin">
       <aside className="side">
@@ -225,7 +227,7 @@ export function AdminShell({ active, children }) {
           <div className="mark">S</div>
           <div>
             ServiFix
-            <div style={{ fontWeight: 600, fontSize: 11, color: "#b7cdc9" }}>Administración</div>
+            <div className="brand-sub">Administración</div>
           </div>
         </div>
         {ADMIN_NAV.map(([to, label]) => (
@@ -233,6 +235,9 @@ export function AdminShell({ active, children }) {
             {label}
           </button>
         ))}
+        <p className="brand-sub" style={{ marginTop: "auto", padding: "8px 10px", lineHeight: 1.35 }}>
+          Datos: {dataSource}
+        </p>
       </aside>
       <div className="admin-main">
         <div className="topbar">

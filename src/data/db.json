@@ -1,12 +1,12 @@
 {
   "users": [
-    { "id": "ana", "name": "Ana García", "email": "ana.garcia@gmail.com", "phone": "653 120 4488", "password": "servifix", "role": "cliente" },
-    { "id": "mariana", "name": "Mariana Solís", "email": "mariana.solis@gmail.com", "phone": "653 214 7781", "password": "servifix", "role": "cliente" },
-    { "id": "luis-p", "name": "Luis P.", "email": "luis.perez@outlook.com", "phone": "653 111 1111", "password": "servifix", "role": "cliente" },
-    { "id": "sofia", "name": "Sofía R.", "email": "sofia.r@hotmail.com", "phone": "653 222 2222", "password": "servifix", "role": "cliente" },
-    { "id": "elena", "name": "Elena Cruz", "email": "elena.cruz@yahoo.com", "phone": "653 333 3333", "password": "servifix", "role": "cliente" },
-    { "id": "carlos", "name": "Carlos Méndez", "email": "carlos.mendez@gmail.com", "phone": "653 330 1944", "password": "servifix", "role": "tecnico" },
-    { "id": "fernando", "name": "Fernando Velázquez", "email": "fernando.velazquez@gmail.com", "phone": "653 100 0001", "password": "servifix", "role": "admin" }
+    { "id": "ana", "name": "Ana García", "email": "ana.garcia@gmail.com", "phone": "653 120 4488", "password": "sf$36171b29", "role": "cliente" },
+    { "id": "mariana", "name": "Mariana Solís", "email": "mariana.solis@gmail.com", "phone": "653 214 7781", "password": "sf$36171b29", "role": "cliente" },
+    { "id": "luis-p", "name": "Luis P.", "email": "luis.perez@outlook.com", "phone": "653 111 1111", "password": "sf$36171b29", "role": "cliente" },
+    { "id": "sofia", "name": "Sofía R.", "email": "sofia.r@hotmail.com", "phone": "653 222 2222", "password": "sf$36171b29", "role": "cliente" },
+    { "id": "elena", "name": "Elena Cruz", "email": "elena.cruz@yahoo.com", "phone": "653 333 3333", "password": "sf$36171b29", "role": "cliente" },
+    { "id": "carlos", "name": "Carlos Méndez", "email": "carlos.mendez@gmail.com", "phone": "653 330 1944", "password": "sf$36171b29", "role": "tecnico" },
+    { "id": "fernando", "name": "Fernando Velázquez", "email": "fernando.velazquez@gmail.com", "phone": "653 100 0001", "password": "sf$36171b29", "role": "admin" }
   ],
   "techs": [
     {

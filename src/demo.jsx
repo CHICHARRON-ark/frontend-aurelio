@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { mode as apiMode } from "./api";
 import { createState } from "./data/db";
 
 const FLOW = ["por aceptar", "aceptado", "en camino", "en proceso", "terminado", "pagado"];
@@ -13,7 +14,34 @@ function uid(prefix) {
   return `${prefix}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-const STORAGE_KEY = window.parent !== window ? "servifix-phone-v1" : "servifix-db-v1";
+const STORAGE_KEY = window.parent !== window ? "servifix-phone-v2" : "servifix-db-v2";
+
+const ALLOWED_DOMAINS = new Set([
+  "gmail.com",
+  "outlook.com",
+  "hotmail.com",
+  "live.com",
+  "icloud.com",
+  "yahoo.com",
+]);
+
+export function hashPassword(pw) {
+  let acc = 5381;
+  const s = String(pw);
+  for (let i = 0; i < s.length; i++) acc = (acc * 33) ^ s.charCodeAt(i);
+  return `sf$${(acc >>> 0).toString(16)}`;
+}
+
+function verifyPassword(pw, stored) {
+  if (String(stored || "").startsWith("sf$")) return hashPassword(pw) === stored;
+  return String(pw) === stored;
+}
+
+function emailDomain(email) {
+  const e = String(email || "").trim().toLowerCase();
+  const at = e.lastIndexOf("@");
+  return at >= 0 ? e.slice(at + 1) : "";
+}
 
 function loadState() {
   const base = createState();
@@ -34,7 +62,13 @@ function loadState() {
   }
 }
 
-function cardError() {
+function cardError(card, exp, cvc) {
+  const digits = String(card || "").replace(/\s/g, "");
+  if (!/^\d{16}$/.test(digits)) return "Revisa el número de tarjeta: deben ser 16 dígitos.";
+  if (digits === "4000000000000002") return "Tarjeta rechazada. El pago no se registró y el pedido sigue sin pagar.";
+  if (digits !== "4242424242424242") return "Tarjeta no válida para esta prueba. Usa 4242 4242 4242 4242.";
+  if (!/^\d{2}\/\d{2}$/.test(String(exp || "").trim())) return "Escribe la fecha de vencimiento como MM/AA.";
+  if (!/^\d{3,4}$/.test(String(cvc || "").trim())) return "El CVC debe tener 3 o 4 dígitos.";
   return "";
 }
 
@@ -82,6 +116,9 @@ export function DemoProvider({ children }) {
 
     return {
       state,
+      /** "mock" = datos locales; "http" = VITE_API_URL configurada */
+      apiMode,
+      isMock: apiMode === "mock",
       me: me(),
       myTech: techAccount(),
       debt: me() ? debtOf(state, me().id) : null,
@@ -133,15 +170,18 @@ export function DemoProvider({ children }) {
       },
       register(form) {
         const email = String(form.email || "").trim().toLowerCase();
-        const existing = email ? state.users.find((u) => u.email === email) : null;
-        if (existing) {
-          setState((s) => ({ ...s, session: { email: existing.email, role: existing.role, exp: Date.now() + 7 * 24 * 3600000 } }));
-          return "";
+        const account = email || `cliente-${uid("u")}@gmail.com`;
+        const domain = emailDomain(account);
+        if (!ALLOWED_DOMAINS.has(domain)) {
+          return "Ese dominio no está permitido. Usa Gmail, Outlook, Hotmail, Live, iCloud o Yahoo.";
         }
+        const existing = state.users.find((u) => u.email === account);
+        if (existing) return "Ya existe una cuenta con ese correo.";
+        const rawPassword = String(form.password || "").trim() || "servifix";
+        if (rawPassword.length < 8) return "La contraseña debe tener al menos 8 caracteres.";
         const name = String(form.name || "").trim() || "Cliente";
         const phone = String(form.phone || "").trim() || "000 000 0000";
-        const password = form.password || "servifix";
-        const account = email || `cliente-${uid("u")}@gmail.com`;
+        const password = hashPassword(rawPassword);
         setState((s) => ({
           ...s,
           users: [...s.users, { id: uid("u"), name, email: account, phone, password, role: "cliente", address: "" }],
@@ -149,12 +189,14 @@ export function DemoProvider({ children }) {
         }));
         return "";
       },
-      login(email, _password, panel) {
-        const typed = userByEmail(email);
-        const user = panel
-          ? state.users.find((u) => u.role === "admin")
-          : typed || state.users.find((u) => u.role === "cliente");
-        if (!user) return "No hay cuentas cargadas.";
+      login(email, password, panel) {
+        const denied =
+          "Acceso denegado. Correo o contraseña incorrectos, o la cuenta no tiene permiso para entrar al panel.";
+        const wrongApp = "Correo o contraseña incorrectos. No se abre la app.";
+        const user = userByEmail(email);
+        if (panel) {
+          if (!user || !verifyPassword(password, user.password) || user.role !== "admin") return denied;
+        } else if (!user || !verifyPassword(password, user.password)) return wrongApp;
         const hours = user.role === "admin" ? 24 : 24 * 7;
         setState((s) => ({ ...s, session: { email: user.email, role: user.role, exp: Date.now() + hours * 3600000 } }));
         return "";
@@ -284,7 +326,6 @@ export function DemoProvider({ children }) {
       rejectOrder(id, reason) {
         const tech = techAccount();
         const clean = String(reason || "").trim();
-        if (!clean) return "Escribe el motivo para que el cliente pueda elegir a otra persona.";
         const order = state.orders.find((o) => o.id === id);
         if (!tech || !order || order.techId !== tech.id || order.status !== "por aceptar") return "Ese pedido ya no está por aceptar.";
         setState((s) => ({

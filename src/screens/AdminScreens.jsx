@@ -62,25 +62,37 @@ export function Acceso() {
       </svg>
       <div className="login-stack">
         <div className="login-card">
-          <div className="brand" style={{ color: "#14221f" }}>
+          <div className="auth-top">
             <div className="mark">S</div>
             <div>
-              ServiFix
-              <div style={{ fontWeight: 600, fontSize: 12, color: "#667774" }}>Panel del administrador</div>
+              <b>ServiFix</b>
+              <span>Panel del administrador</span>
             </div>
           </div>
-          <h1 className="t" style={{ marginTop: 8 }}>Entrar al panel</h1>
-          <div className="label">Correo</div>
-          <input className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <div className="label">Contraseña</div>
-          <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          {error && <div className="err">{error}</div>}
-          <button className="btn" onClick={() => {
-            const message = demo.login(email, password, true);
-            setError(message);
-            if (!message) nav("/admin");
-          }}>Entrar</button>
-          <p className="note">Cualquier correo y contraseña abre el panel.</p>
+          <div className="auth-meta">
+            <div><strong>Acceso</strong>Solo rol administrador</div>
+            <div><strong>Sesión</strong>Vence a las 24 h</div>
+          </div>
+          <div className="auth-panel">
+            <h1 className="t" style={{ fontSize: 24, marginTop: 0 }}>Entrar al panel</h1>
+            <p className="lead">Si el acceso falla, el mensaje es el mismo (no revela el rol ni si la cuenta existe).</p>
+            <div className="label">Correo</div>
+            <input className="field" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="fernando.velazquez@gmail.com" />
+            <div className="label">Contraseña</div>
+            <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            {error && <div className="err">{error}</div>}
+            <button className="btn" onClick={() => {
+              const message = demo.login(email, password, true);
+              setError(message);
+              if (!message) nav("/admin");
+            }}>Entrar</button>
+            <details className="auth-accounts">
+              <summary>Cuenta de demostración</summary>
+              <ul>
+                <li>Admin · <code>fernando.velazquez@gmail.com</code> · <code>servifix</code></li>
+              </ul>
+            </details>
+          </div>
         </div>
       </div>
     </div>
@@ -149,7 +161,10 @@ export function Dashboard() {
   return (
     <Shell path="/admin">
       <h1>Dashboard</h1>
-      <p className="lead">Ventas, comisiones y técnicos con más demanda, con los pedidos que hay ahora.</p>
+      <p className="lead">
+        Ventas, comisiones y técnicos con más demanda. Stripe en pruebas.
+        {demo.isMock ? " Datos en mock local hasta conectar VITE_API_URL." : " Conectado al API."}
+      </p>
       <div className="kpis">
         <div className="kpi"><span>VENTAS TOTALES</span><b>{money(sales)}</b><em>Servicios {money(services)} · refacciones {money(parts)}</em></div>
         <div className="kpi"><span>COMISIONES</span><b>{money(commission)}</b><em>10% de los servicios pagados</em></div>
