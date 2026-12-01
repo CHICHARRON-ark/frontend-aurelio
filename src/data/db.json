@@ -72,10 +72,10 @@
     }
   ],
   "products": [
-    { "id": "foco", "name": "Foco LED 9W", "category": "Electricidad", "price": 45, "stock": 22, "techId": "carlos", "place": "Obregón 410", "detail": "Luz blanca, para socket común. Se recoge en Av. Obregón 410, Col. Centro." },
-    { "id": "cinta", "name": "Cinta de teflón", "category": "Plomería", "price": 18, "stock": 40, "techId": "luis", "place": "Calle 3.ª 90", "detail": "Se recoge con Luis Herrera." },
-    { "id": "llave-paso", "name": "Llave de paso 1/2", "category": "Plomería", "price": 89, "stock": 12, "techId": "luis", "place": "Calle 3.ª 90", "detail": "Se recoge con Luis Herrera." },
-    { "id": "bateria", "name": "Batería 12V", "category": "Mecánica", "price": 1890, "stock": 3, "techId": "diego", "place": "Sonora 15", "detail": "Se recoge con Diego Ramos." }
+    { "id": "foco", "name": "Foco LED 9W", "category": "Electricidad", "price": 45, "stock": 22, "techId": "carlos", "place": "Obregón 410", "image": "/products/foco.svg", "detail": "Luz blanca, para socket común. Se recoge en Av. Obregón 410, Col. Centro." },
+    { "id": "cinta", "name": "Cinta de teflón", "category": "Plomería", "price": 18, "stock": 40, "techId": "luis", "place": "Calle 3.ª 90", "image": "/products/cinta.svg", "detail": "Se recoge con Luis Herrera." },
+    { "id": "llave-paso", "name": "Llave de paso 1/2", "category": "Plomería", "price": 89, "stock": 12, "techId": "luis", "place": "Calle 3.ª 90", "image": "/products/llave.svg", "detail": "Se recoge con Luis Herrera." },
+    { "id": "bateria", "name": "Batería 12V", "category": "Mecánica", "price": 1890, "stock": 3, "techId": "diego", "place": "Sonora 15", "image": "/products/bateria.svg", "detail": "Se recoge con Diego Ramos." }
   ],
   "catalog": [
     { "id": "cat-corto", "name": "Revisión de corto", "rubro": "Electricidad", "price": 450 },

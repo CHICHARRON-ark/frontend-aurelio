@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Back, Stars, TechPhone } from "../ui";
 import { useDemo } from "../demo";
+import { digitsOnly, maskLabel } from "../lib/validators";
 
 export function Pedidos() {
   const nav = useNavigate();
@@ -126,9 +127,9 @@ export function Publicar() {
       <h1 className="t">Nuevo servicio</h1>
       <p className="lead">Se publica en tu perfil y en la búsqueda de los clientes.</p>
       <div className="label">Nombre</div>
-      <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ejemplo: Cambio de contacto" />
+      <input className="field" value={name} onChange={(e) => setName(maskLabel(e.target.value))} placeholder="Ejemplo: Cambio de contacto" />
       <div className="label">Precio base</div>
-      <input className="field" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
+      <input className="field" inputMode="numeric" value={price} onChange={(e) => setPrice(digitsOnly(e.target.value, 6))} />
       <div className="label">Modalidad</div>
       <div className="chips">
         {["A domicilio", "En mi punto de atención"].map((m) => (
@@ -165,7 +166,7 @@ export function Refaccion() {
       <Back to="/tecnico/publicar" label="Publicar" />
       <h1 className="t">Nueva refacción</h1>
       <div className="label">Nombre</div>
-      <input className="field" value={name} onChange={(e) => setName(e.target.value)} />
+      <input className="field" value={name} onChange={(e) => setName(maskLabel(e.target.value))} />
       <div className="label">Categoría</div>
       <div className="chips">
         {demo.state.categories.map((item) => (
@@ -173,9 +174,9 @@ export function Refaccion() {
         ))}
       </div>
       <div className="label">Precio</div>
-      <input className="field" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
+      <input className="field" inputMode="numeric" value={price} onChange={(e) => setPrice(digitsOnly(e.target.value, 6))} />
       <div className="label">Existencias</div>
-      <input className="field" inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value)} />
+      <input className="field" inputMode="numeric" value={stock} onChange={(e) => setStock(digitsOnly(e.target.value, 4))} />
       <div className="label">Dónde la recogen</div>
       <input className="field" value={place} onChange={(e) => setPlace(e.target.value)} />
       <button className="btn" onClick={() => {

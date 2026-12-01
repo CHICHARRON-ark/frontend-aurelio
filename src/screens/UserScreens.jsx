@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Back, Phone, Stars } from "../ui";
 import { useDemo } from "../demo";
+import { digitsOnly, maskName, maskPhone } from "../lib/validators";
 
 function nextDays(count) {
   const fmt = new Intl.DateTimeFormat("es-MX", { weekday: "short", day: "numeric", month: "short" });
@@ -32,7 +33,11 @@ export function Registro() {
   const demo = useDemo();
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
   const [error, setError] = useState("");
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const set = (key) => (e) => {
+    const raw = e.target.value;
+    const value = key === "name" ? maskName(raw) : key === "phone" ? maskPhone(raw) : key === "email" ? raw.trimStart() : raw;
+    setForm((f) => ({ ...f, [key]: value }));
+  };
   return (
     <Phone bare>
       <div className="auth-top">
@@ -48,29 +53,31 @@ export function Registro() {
           <p>Contrata técnicos verificados y compra refacciones para recoger en San Luis Río Colorado.</p>
         </div>
       </div>
-      <div className="auth-meta">
-        <div><strong>Cobertura</strong>San Luis Río Colorado</div>
-        <div><strong>Dominios</strong>Gmail, Outlook, Yahoo…</div>
-      </div>
-      <div className="auth-panel">
-        <h1 className="t" style={{ fontSize: 24 }}>Regístrate</h1>
-        <p className="lead">Para contratar servicios y comprar refacciones.</p>
-        <div className="label">Nombre</div>
-        <input className="field" value={form.name} onChange={set("name")} autoComplete="name" placeholder="Ana García" />
-        <div className="label">Correo</div>
-        <input className="field" value={form.email} onChange={set("email")} autoComplete="email" placeholder="ana.garcia@gmail.com" />
-        <div className="label">Teléfono</div>
-        <input className="field" value={form.phone} onChange={set("phone")} autoComplete="tel" placeholder="653 120 4488" />
-        <div className="label">Contraseña</div>
-        <input className="field" type="password" value={form.password} onChange={set("password")} autoComplete="new-password" />
-        <p className="note">Mínimo 8 caracteres. Solo Gmail, Outlook, Hotmail, Live, iCloud o Yahoo. ServiFix no guarda la contraseña en texto plano.</p>
-        {error && <div className="err">{error}</div>}
-        <button className="btn" onClick={() => {
-          const message = demo.register(form);
-          setError(message);
-          if (!message) nav("/app");
-        }}>Crear cuenta</button>
-        <button className="btn ghost" onClick={() => nav("/app/entrar")}>Ya tengo cuenta</button>
+      <div className="auth-form-card">
+        <div className="auth-meta">
+          <div><strong>Cobertura</strong>San Luis Río Colorado</div>
+          <div><strong>Dominios</strong>Gmail, Outlook, Yahoo…</div>
+        </div>
+        <div className="auth-panel">
+          <h1 className="t" style={{ fontSize: 24 }}>Regístrate</h1>
+          <p className="lead">Para contratar servicios y comprar refacciones.</p>
+          <div className="label">Nombre</div>
+          <input className="field" value={form.name} onChange={set("name")} autoComplete="name" placeholder="Ana García" />
+          <div className="label">Correo</div>
+          <input className="field" value={form.email} onChange={set("email")} autoComplete="email" placeholder="ana.garcia@gmail.com" />
+          <div className="label">Teléfono</div>
+          <input className="field" inputMode="numeric" value={form.phone} onChange={set("phone")} autoComplete="tel" placeholder="653 120 4488" maxLength={12} />
+          <div className="label">Contraseña</div>
+          <input className="field" type="password" value={form.password} onChange={set("password")} autoComplete="new-password" />
+          <p className="note">Mínimo 8 caracteres. Solo Gmail, Outlook, Hotmail, Live, iCloud o Yahoo. ServiFix no guarda la contraseña en texto plano.</p>
+          {error && <div className="err">{error}</div>}
+          <button className="btn" onClick={() => {
+            const message = demo.register(form);
+            setError(message);
+            if (!message) nav("/app");
+          }}>Crear cuenta</button>
+          <button className="btn ghost" onClick={() => nav("/app/entrar")}>Ya tengo cuenta</button>
+        </div>
       </div>
     </Phone>
   );
@@ -97,35 +104,37 @@ export function Entrar() {
           <p>Electricistas, plomeros, mecánicos y jardineros verificados. Sin mapa ni chat: cita, pago y seguimiento por estados.</p>
         </div>
       </div>
-      <div className="auth-meta">
-        <div><strong>Cobertura</strong>San Luis Río Colorado</div>
-        <div><strong>Sesión</strong>7 días en la app</div>
-      </div>
-      <div className="auth-panel">
-        <h1 className="t" style={{ fontSize: 24 }}>Entra a ServiFix</h1>
-        <p className="lead">Usa tu correo y contraseña. Si fallan, la app no se abre.</p>
-        <div className="label">Correo</div>
-        <input className="field" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-        <div className="label">Contraseña</div>
-        <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder="Mínimo 8 caracteres" />
-        {error && <div className="err">{error}</div>}
-        <button className="btn" onClick={() => {
-          const message = demo.login(email, password, false);
-          setError(message);
-          if (!message) {
-            const user = demo.state.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-            nav(routeFor(user));
-          }
-        }}>Entrar</button>
-        <button className="btn ghost" onClick={() => nav("/app/registro")}>Crear cuenta</button>
-        <details className="auth-accounts">
-          <summary>Cuentas de demostración</summary>
-          <ul>
-            <li>Cliente · <code>ana.garcia@gmail.com</code> · <code>servifix</code></li>
-            <li>Técnico · <code>carlos.mendez@gmail.com</code> · <code>servifix</code></li>
-            <li>Admin (web) · <code>fernando.velazquez@gmail.com</code></li>
-          </ul>
-        </details>
+      <div className="auth-form-card">
+        <div className="auth-meta">
+          <div><strong>Cobertura</strong>San Luis Río Colorado</div>
+          <div><strong>Sesión</strong>7 días en la app</div>
+        </div>
+        <div className="auth-panel">
+          <h1 className="t" style={{ fontSize: 24 }}>Entra a ServiFix</h1>
+          <p className="lead">Usa tu correo y contraseña. Si fallan, la app no se abre.</p>
+          <div className="label">Correo</div>
+          <input className="field" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+          <div className="label">Contraseña</div>
+          <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder="Mínimo 8 caracteres" />
+          {error && <div className="err">{error}</div>}
+          <button className="btn" onClick={() => {
+            const message = demo.login(email, password, false);
+            setError(message);
+            if (!message) {
+              const user = demo.state.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+              nav(routeFor(user));
+            }
+          }}>Entrar</button>
+          <button className="btn ghost" onClick={() => nav("/app/registro")}>Crear cuenta</button>
+          <details className="auth-accounts">
+            <summary>Cuentas de demostración</summary>
+            <ul>
+              <li>Cliente · <code>ana.garcia@gmail.com</code> · <code>servifix</code></li>
+              <li>Técnico · <code>carlos.mendez@gmail.com</code> · <code>servifix</code></li>
+              <li>Admin (web) · <code>fernando.velazquez@gmail.com</code></li>
+            </ul>
+          </details>
+        </div>
       </div>
     </Phone>
   );

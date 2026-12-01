@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { mode as apiMode } from "./api";
 import { createState } from "./data/db";
+import { imageForCategory } from "./lib/products";
+import { emailError, nameError, passwordError, phoneError } from "./lib/validators";
 
 const FLOW = ["por aceptar", "aceptado", "en camino", "en proceso", "terminado", "pagado"];
 const OPEN = new Set(["por aceptar", "aceptado", "en camino", "en proceso", "terminado", "esperando"]);
@@ -16,15 +18,6 @@ function uid(prefix) {
 
 const STORAGE_KEY = window.parent !== window ? "servifix-phone-v2" : "servifix-db-v2";
 
-const ALLOWED_DOMAINS = new Set([
-  "gmail.com",
-  "outlook.com",
-  "hotmail.com",
-  "live.com",
-  "icloud.com",
-  "yahoo.com",
-]);
-
 export function hashPassword(pw) {
   let acc = 5381;
   const s = String(pw);
@@ -35,12 +28,6 @@ export function hashPassword(pw) {
 function verifyPassword(pw, stored) {
   if (String(stored || "").startsWith("sf$")) return hashPassword(pw) === stored;
   return String(pw) === stored;
-}
-
-function emailDomain(email) {
-  const e = String(email || "").trim().toLowerCase();
-  const at = e.lastIndexOf("@");
-  return at >= 0 ? e.slice(at + 1) : "";
 }
 
 function loadState() {
@@ -170,17 +157,20 @@ export function DemoProvider({ children }) {
       },
       register(form) {
         const email = String(form.email || "").trim().toLowerCase();
-        const account = email || `cliente-${uid("u")}@gmail.com`;
-        const domain = emailDomain(account);
-        if (!ALLOWED_DOMAINS.has(domain)) {
-          return "Ese dominio no está permitido. Usa Gmail, Outlook, Hotmail, Live, iCloud o Yahoo.";
-        }
+        const badEmail = emailError(email);
+        if (badEmail) return badEmail;
+        const account = email;
         const existing = state.users.find((u) => u.email === account);
         if (existing) return "Ya existe una cuenta con ese correo.";
-        const rawPassword = String(form.password || "").trim() || "servifix";
-        if (rawPassword.length < 8) return "La contraseña debe tener al menos 8 caracteres.";
-        const name = String(form.name || "").trim() || "Cliente";
-        const phone = String(form.phone || "").trim() || "000 000 0000";
+        const rawPassword = String(form.password || "");
+        const badPassword = passwordError(rawPassword);
+        if (badPassword) return badPassword;
+        const name = String(form.name || "").trim();
+        const badName = nameError(name);
+        if (badName) return badName;
+        const phone = String(form.phone || "").trim();
+        const badPhone = phoneError(phone);
+        if (badPhone) return badPhone;
         const password = hashPassword(rawPassword);
         setState((s) => ({
           ...s,
@@ -374,13 +364,15 @@ export function DemoProvider({ children }) {
         if (!name || !price || Number.isNaN(stock)) return "Faltan nombre, precio o existencias.";
         setState((s) => {
           const existing = s.products.find((p) => p.techId === techId && p.name.toLowerCase() === name.toLowerCase());
+          const category = part.category || "Electricidad";
           const next = {
             name,
-            category: part.category || "Electricidad",
+            category,
             price,
             stock,
             techId,
             place: part.place,
+            image: part.image || imageForCategory(category),
             detail: part.detail || `Se recoge en ${part.place}. Sin envío a domicilio.`,
           };
           return {
@@ -397,6 +389,8 @@ export function DemoProvider({ children }) {
         const services = (form.services || []).filter((sv) => String(sv.name || "").trim() && Number(sv.price) > 0);
         const required = [form.oficio, form.phone, form.zone, form.place, form.idFile];
         if (required.some((v) => !String(v || "").trim()) || !services.length) return "Completa oficio, teléfono, zona, punto de atención, identificación y al menos un servicio con precio.";
+        const badPhone = phoneError(form.phone);
+        if (badPhone) return badPhone;
         const client = me();
         if (!client) return "Entra a tu cuenta para enviar la solicitud.";
         if (client.role !== "cliente") return "Esta cuenta ya no puede enviar una solicitud de cliente.";
@@ -432,7 +426,10 @@ export function DemoProvider({ children }) {
         if (!user) return "Entra a tu cuenta.";
         const name = String(patch.name ?? user.name).trim();
         const phone = String(patch.phone ?? user.phone).trim();
-        if (!name || !phone) return "El nombre y el teléfono no pueden quedar vacíos.";
+        const badName = nameError(name);
+        if (badName) return badName;
+        const badPhone = phoneError(phone);
+        if (badPhone) return badPhone;
         setState((s) => ({
           ...s,
           users: s.users.map((u) => (u.id === user.id ? { ...u, name, phone } : u)),

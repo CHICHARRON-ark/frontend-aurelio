@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AdminShell, Stars } from "../ui";
 import { useDemo } from "../demo";
+import { digitsOnly, maskLabel, maskName, maskPhone } from "../lib/validators";
 
 function Shell({ path, children }) {
   return <AdminShell active={path}>{children}</AdminShell>;
@@ -69,29 +70,31 @@ export function Acceso() {
               <span>Panel del administrador</span>
             </div>
           </div>
-          <div className="auth-meta">
-            <div><strong>Acceso</strong>Solo rol administrador</div>
-            <div><strong>Sesión</strong>Vence a las 24 h</div>
-          </div>
-          <div className="auth-panel">
-            <h1 className="t" style={{ fontSize: 24, marginTop: 0 }}>Entrar al panel</h1>
-            <p className="lead">Si el acceso falla, el mensaje es el mismo (no revela el rol ni si la cuenta existe).</p>
-            <div className="label">Correo</div>
-            <input className="field" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="fernando.velazquez@gmail.com" />
-            <div className="label">Contraseña</div>
-            <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-            {error && <div className="err">{error}</div>}
-            <button className="btn" onClick={() => {
-              const message = demo.login(email, password, true);
-              setError(message);
-              if (!message) nav("/admin");
-            }}>Entrar</button>
-            <details className="auth-accounts">
-              <summary>Cuenta de demostración</summary>
-              <ul>
-                <li>Admin · <code>fernando.velazquez@gmail.com</code> · <code>servifix</code></li>
-              </ul>
-            </details>
+          <div className="auth-form-card">
+            <div className="auth-meta">
+              <div><strong>Acceso</strong>Solo rol administrador</div>
+              <div><strong>Sesión</strong>Vence a las 24 h</div>
+            </div>
+            <div className="auth-panel">
+              <h1 className="t" style={{ fontSize: 24, marginTop: 0 }}>Entrar al panel</h1>
+              <p className="lead">Si el acceso falla, el mensaje es el mismo (no revela el rol ni si la cuenta existe).</p>
+              <div className="label">Correo</div>
+              <input className="field" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="fernando.velazquez@gmail.com" />
+              <div className="label">Contraseña</div>
+              <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              {error && <div className="err">{error}</div>}
+              <button className="btn" onClick={() => {
+                const message = demo.login(email, password, true);
+                setError(message);
+                if (!message) nav("/admin");
+              }}>Entrar</button>
+              <details className="auth-accounts">
+                <summary>Cuenta de demostración</summary>
+                <ul>
+                  <li>Admin · <code>fernando.velazquez@gmail.com</code> · <code>servifix</code></li>
+                </ul>
+              </details>
+            </div>
           </div>
         </div>
       </div>
@@ -279,11 +282,11 @@ export function Catalogo() {
       <div className="row"><h3 style={{ margin: "8px 0" }}>Servicios</h3><button className="btn slim" onClick={() => setAdding((v) => !v)}>{adding ? "Cerrar" : "Agregar"}</button></div>
       {adding && (
         <div className="panel" style={{ marginBottom: 8 }}>
-          <input className="field" placeholder="Nombre" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+          <input className="field" placeholder="Nombre" value={draft.name} onChange={(e) => setDraft({ ...draft, name: maskLabel(e.target.value) })} />
           <select className="field" value={draft.rubro} onChange={(e) => setDraft({ ...draft, rubro: e.target.value })}>
             {demo.state.categories.map((c) => <option key={c}>{c}</option>)}
           </select>
-          <input className="field" placeholder="Precio" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
+          <input className="field" inputMode="numeric" placeholder="Precio" value={draft.price} onChange={(e) => setDraft({ ...draft, price: digitsOnly(e.target.value, 6) })} />
           <button className="btn slim" onClick={() => {
             const message = demo.addCatalog(draft);
             setBlocked(message);
@@ -299,7 +302,7 @@ export function Catalogo() {
               <tr key={item.id}>
                 <td>{item.name}</td>
                 <td>{item.rubro}</td>
-                <td>{editing === item.id ? <input className="field" value={price} onChange={(e) => setPrice(e.target.value)} /> : `$${item.price}`}</td>
+                <td>{editing === item.id ? <input className="field" inputMode="numeric" value={price} onChange={(e) => setPrice(digitsOnly(e.target.value, 6))} /> : `$${item.price}`}</td>
                 <td>
                   {editing === item.id ? (
                     <button className="link" onClick={() => { demo.updateCatalogPrice(item.id, price); setEditing(null); }}>Guardar</button>
@@ -587,13 +590,13 @@ export function Datos() {
           <div className="split">
             <div>
               <div className="label">Nombre</div>
-              <input className="field" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              <input className="field" value={form.name} onChange={(e) => setForm({ ...form, name: maskName(e.target.value) })} />
               <div className="label">Correo</div>
-              <input className="field" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              <input className="field" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value.trimStart() })} />
             </div>
             <div>
               <div className="label">Teléfono</div>
-              <input className="field" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <input className="field" inputMode="numeric" maxLength={12} value={form.phone} onChange={(e) => setForm({ ...form, phone: maskPhone(e.target.value) })} />
               <div className="label">Rol</div>
               <select className="field" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
                 <option value="cliente">cliente</option>

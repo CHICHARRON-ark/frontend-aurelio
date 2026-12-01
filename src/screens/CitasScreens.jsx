@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Back, Phone, Steps } from "../ui";
 import { useDemo } from "../demo";
+import { productImage } from "../lib/products";
+import { maskCard, maskCvc, maskExp } from "../lib/validators";
 
 const PILL = {
   "en camino": "info",
@@ -202,15 +204,15 @@ export function Pago() {
       {error && <div className="err" style={{ marginTop: 8 }}>{error}</div>}
       <p className="note">Stripe en modo de pruebas. ServiFix no guarda el número. Para un pago exitoso usa 4242 4242 4242 4242.</p>
       <div className="label">Número</div>
-      <input className="field" inputMode="numeric" autoComplete="cc-number" placeholder="4242 4242 4242 4242" value={card} onChange={(e) => setCard(e.target.value)} />
+      <input className="field" inputMode="numeric" autoComplete="cc-number" placeholder="4242 4242 4242 4242" value={card} onChange={(e) => setCard(maskCard(e.target.value))} />
       <div className="grid2">
         <div>
           <div className="label">Vence</div>
-          <input className="field" autoComplete="cc-exp" placeholder="MM/AA" value={exp} onChange={(e) => setExp(e.target.value)} />
+          <input className="field" inputMode="numeric" autoComplete="cc-exp" placeholder="MM/AA" value={exp} onChange={(e) => setExp(maskExp(e.target.value))} />
         </div>
         <div>
           <div className="label">CVC</div>
-          <input className="field" inputMode="numeric" autoComplete="cc-csc" placeholder="123" value={cvc} onChange={(e) => setCvc(e.target.value)} />
+          <input className="field" inputMode="numeric" autoComplete="cc-csc" placeholder="123" maxLength={4} value={cvc} onChange={(e) => setCvc(maskCvc(e.target.value))} />
         </div>
       </div>
       <button className="btn" onClick={() => {
@@ -327,10 +329,13 @@ export function Tienda() {
         ))}
       </div>
       {items.map((p) => (
-        <button className="card" key={p.id} onClick={() => nav(`/app/tienda/${p.id}`)}>
-          <div className="row"><b>{p.name}</b><span className="price">${p.price.toLocaleString("es-MX")}</span></div>
-          <div className="small">{p.stock} disponibles · {p.category}</div>
-          <div className="small">Recoge con {demo.nameOf(p.techId)} · {p.place}</div>
+        <button className="card product-card" key={p.id} onClick={() => nav(`/app/tienda/${p.id}`)}>
+          <img className="product-thumb" src={productImage(p)} alt="" />
+          <div className="product-body">
+            <div className="row"><b>{p.name}</b><span className="price">${p.price.toLocaleString("es-MX")}</span></div>
+            <div className="small">{p.stock} disponibles · {p.category}</div>
+            <div className="small">Recoge con {demo.nameOf(p.techId)} · {p.place}</div>
+          </div>
         </button>
       ))}
       {items.length === 0 && <p className="note">No hay refacciones en esta categoría.</p>}
@@ -350,6 +355,7 @@ export function Foco() {
   return (
     <Phone>
       <Back to="/app/tienda" label="Refacción" />
+      <img className="product-hero" src={productImage(product)} alt="" />
       <div className="kicker">{product.category} · {demo.nameOf(product.techId)}</div>
       <h1 className="t">{product.name}</h1>
       <p className="lead">{product.detail}</p>
@@ -388,12 +394,15 @@ export function Carrito() {
       <Back to={`/app/tienda/${product.id}`} label="Carrito" />
       <h1 className="t">Recoges con {demo.nameOf(product.techId)}</h1>
       <p className="lead">{product.place}<br />San Luis Río Colorado · sin entrega a domicilio</p>
-      <div className="card">
+      <div className="card product-card">
+        <img className="product-thumb" src={productImage(product)} alt="" />
+        <div className="product-body">
         <div className="row"><b>{product.name}</b><b>${total.toLocaleString("es-MX")}</b></div>
         <div className="qty">
           <button onClick={() => setQty(qty - 1)}>−</button>
           <b>{qty}</b>
           <button onClick={() => setQty(qty + 1)}>+</button>
+        </div>
         </div>
       </div>
       <div className="total">

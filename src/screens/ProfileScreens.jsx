@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Back, Phone } from "../ui";
 import { useDemo } from "../demo";
+import { digitsOnly, maskLabel, maskName, maskPhone } from "../lib/validators";
 
 export function Perfil() {
   const nav = useNavigate();
@@ -21,9 +22,9 @@ export function Perfil() {
       {editing ? (
         <>
           <div className="label">Nombre</div>
-          <input className="field" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <input className="field" value={form.name} onChange={(e) => setForm({ ...form, name: maskName(e.target.value) })} />
           <div className="label">Teléfono</div>
-          <input className="field" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <input className="field" inputMode="numeric" maxLength={12} value={form.phone} onChange={(e) => setForm({ ...form, phone: maskPhone(e.target.value) })} />
           {error && <div className="err">{error}</div>}
           <button className="btn" onClick={() => {
             const message = demo.updateProfile(form);
@@ -74,9 +75,9 @@ export function Oficio() {
       <div className="kicker">Paso 1 de 2</div>
       <h1 className="t">Tu oficio</h1>
       <div className="label">Oficio</div>
-      <input className="field" value={form.oficio} onChange={set("oficio")} placeholder="Ejemplo: Jardinero" />
+      <input className="field" value={form.oficio} onChange={(e) => setForm((f) => ({ ...f, oficio: maskLabel(e.target.value) }))} placeholder="Ejemplo: Jardinero" />
       <div className="label">Teléfono</div>
-      <input className="field" value={form.phone} onChange={set("phone")} />
+      <input className="field" inputMode="numeric" maxLength={12} value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: maskPhone(e.target.value) }))} />
       <div className="label">Zona</div>
       <input className="field" value={form.zone} onChange={set("zone")} placeholder="Colonia donde atiendes" />
       <div className="label">Foto de perfil</div>
@@ -115,9 +116,9 @@ export function ServiciosTecnico() {
       {services.map((service, index) => (
         <div className="card" key={index}>
           <div className="label">Servicio</div>
-          <input className="field" value={service.name} onChange={(e) => update(index, { name: e.target.value })} placeholder="Ejemplo: Corte de pasto" />
+          <input className="field" value={service.name} onChange={(e) => update(index, { name: maskLabel(e.target.value) })} placeholder="Ejemplo: Corte de pasto" />
           <div className="label">Precio base</div>
-          <input className="field" inputMode="numeric" value={service.price} onChange={(e) => update(index, { price: e.target.value.replace(/[^0-9]/g, "") })} />
+          <input className="field" inputMode="numeric" value={service.price} onChange={(e) => update(index, { price: digitsOnly(e.target.value, 6) })} />
           <div className="chips">
             <button className={service.home ? "chip on" : "chip"} onClick={() => update(index, { home: true })}>A domicilio</button>
             <button className={!service.home ? "chip on" : "chip"} onClick={() => update(index, { home: false })}>En mi local</button>
