@@ -16,7 +16,7 @@ function uid(prefix) {
   return `${prefix}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-const STORAGE_KEY = window.parent !== window ? "servifix-phone-v2" : "servifix-db-v2";
+const STORAGE_KEY = window.parent !== window ? "servifix-phone-v3" : "servifix-db-v3";
 
 export function hashPassword(pw) {
   let acc = 5381;

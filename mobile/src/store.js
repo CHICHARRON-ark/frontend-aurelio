@@ -1,0 +1,418 @@
+import { createContext, useContext, useMemo, useState } from "react";
+import db from "./db.json";
+import { emailError, nameError, passwordError, phoneError } from "./validators";
+
+const FLOW = ["por aceptar", "aceptado", "en camino", "en proceso", "terminado", "pagado"];
+const OPEN = new Set(["por aceptar", "aceptado", "en camino", "en proceso", "terminado", "esperando"]);
+
+const StoreContext = createContext(null);
+export function useApp() {
+  return useContext(StoreContext);
+}
+
+function hashPassword(pw) {
+  let acc = 5381;
+  const s = String(pw);
+  for (let i = 0; i < s.length; i++) acc = (acc * 33) ^ s.charCodeAt(i);
+  return `sf$${(acc >>> 0).toString(16)}`;
+}
+
+function verifyPassword(pw, stored) {
+  if (String(stored || "").startsWith("sf$")) return hashPassword(pw) === stored;
+  return String(pw) === stored;
+}
+
+function uid(prefix) {
+  return `${prefix}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function cardError(card, exp, cvc) {
+  const digits = String(card || "").replace(/\s/g, "");
+  if (!/^\d{16}$/.test(digits)) return "Revisa el número de tarjeta: deben ser 16 dígitos.";
+  if (digits === "4000000000000002") return "Tarjeta rechazada. El pago no se registró y el pedido sigue sin pagar.";
+  if (digits !== "4242424242424242") return "Tarjeta no válida para esta prueba. Usa 4242 4242 4242 4242.";
+  if (!/^\d{2}\/\d{2}$/.test(String(exp || "").trim())) return "Escribe la fecha de vencimiento como MM/AA.";
+  if (!/^\d{3,4}$/.test(String(cvc || "").trim())) return "El CVC debe tener 3 o 4 dígitos.";
+  return "";
+}
+
+function stamp() {
+  const now = new Date();
+  const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  return { date: `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`, time: `${hh}:${mm}` };
+}
+
+function debtOf(state, clientId) {
+  return state.orders.find((o) => o.clientId === clientId && o.status === "terminado" && !o.paid) || null;
+}
+
+function imageForCategory(category) {
+  if (category === "Plomería") return "/products/llave.jpg";
+  if (category === "Mecánica") return "/products/bateria.jpg";
+  if (category === "Jardín") return "/products/jardin.jpg";
+  return "/products/foco.jpg";
+}
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function createState() {
+  return {
+    session: null,
+    users: clone(db.users),
+    techs: clone(db.techs),
+    products: clone(db.products),
+    catalog: clone(db.catalog),
+    categories: [...db.categories],
+    orders: clone(db.orders),
+    payments: clone(db.payments),
+    reviews: clone(db.reviews),
+    applications: clone(db.applications),
+    log: clone(db.log),
+    filters: { maxPrice: 400, minRating: 4, query: "", active: false },
+    draft: null,
+    applicationDraft: null,
+    cart: null,
+    hiddenTechs: [],
+  };
+}
+
+export function StoreProvider({ children }) {
+  const [state, setState] = useState(createState);
+
+  const api = useMemo(() => {
+    const userByEmail = (email) => state.users.find((u) => u.email.toLowerCase() === String(email || "").trim().toLowerCase());
+    const me = () => {
+      if (!state.session || state.session.exp < Date.now()) return null;
+      return userByEmail(state.session.email) || null;
+    };
+    const techById = (id) => state.techs.find((t) => t.id === id && !state.hiddenTechs.includes(t.id));
+    const nameOf = (id) => state.users.find((u) => u.id === id)?.name || techById(id)?.name || "Sin técnico";
+    const techAccount = () => {
+      const user = me();
+      if (!user) return null;
+      return state.techs.find((t) => !state.hiddenTechs.includes(t.id) && (t.id === user.id || t.email?.toLowerCase() === user.email.toLowerCase())) || null;
+    };
+    const user = me();
+    const log = (module, action) => ({ ...stamp(), module, action, actor: user?.name || "ServiFix" });
+
+    return {
+      state,
+      me: user,
+      myTech: techAccount(),
+      debt: user ? debtOf(state, user.id) : null,
+      techById,
+      nameOf,
+      fromPrice: (tech) => Math.min(...tech.services.map((s) => s.price)),
+      modality: (tech) => (tech.services.some((s) => s.home) ? "a domicilio" : "en su local"),
+      searchTechs(oficio) {
+        const q = state.filters.query.trim().toLowerCase();
+        return state.techs.filter((t) => {
+          if (state.hiddenTechs.includes(t.id)) return false;
+          if (!t.services.length) return false;
+          const from = Math.min(...t.services.map((s) => s.price));
+          if (state.filters.active && from > state.filters.maxPrice) return false;
+          if (state.filters.active && t.rating < state.filters.minRating) return false;
+          if (oficio && oficio !== "Todos" && t.oficio !== oficio) return false;
+          if (q) {
+            const blob = [t.name, t.oficio, t.zone, t.bio, ...t.services.map((s) => s.name)].join(" ").toLowerCase();
+            if (!blob.includes(q)) return false;
+          }
+          return true;
+        });
+      },
+      alerts() {
+        if (!user || user.role !== "cliente") return [];
+        const items = [];
+        state.orders.filter((o) => o.clientId === user.id).forEach((o) => {
+          const who = nameOf(o.techId);
+          if (o.status === "en camino") items.push({ id: `${o.id}-go`, title: `${who} va en camino.`, body: `${o.service} · ${o.when}. Ya no se puede cancelar.`, to: "cita", params: { id: o.id } });
+          if (o.status === "terminado" && !o.paid) items.push({ id: `${o.id}-pay`, title: "Confirma y paga el servicio.", body: `${o.service} con ${who} · $${o.price}.`, to: "cita", params: { id: o.id } });
+          if (o.status === "esperando") items.push({ id: `${o.id}-wait`, title: "Elige otro técnico.", body: o.reason ? `${o.service}. Motivo: ${o.reason}` : o.service, to: "cita", params: { id: o.id } });
+          if (o.status === "aceptado") items.push({ id: `${o.id}-ok`, title: `${who} aceptó tu cita.`, body: `${o.service} · ${o.when}.`, to: "cita", params: { id: o.id } });
+          if (o.status === "por aceptar") items.push({ id: `${o.id}-new`, title: "Cita enviada.", body: `${who} todavía no responde ${o.service}.`, to: "cita", params: { id: o.id } });
+          if (o.paid && !state.reviews.some((r) => r.orderId === o.id)) items.push({ id: `${o.id}-star`, title: "Puedes calificar el servicio.", body: `${o.service} con ${who}.`, to: "calificar", params: { id: o.id } });
+        });
+        const app = state.applications.find((a) => a.userId === user.id);
+        if (app?.status === "pendiente") items.push({ id: app.id, title: "Solicitud en revisión.", body: "Sigues como cliente hasta que un administrador la apruebe.", to: "perfil" });
+        if (app?.status === "rechazada") items.push({ id: app.id, title: "Solicitud rechazada.", body: app.reason || "Puedes corregirla y enviarla otra vez.", to: "rechazada" });
+        if (app?.status === "aprobada") items.push({ id: `${app.id}-ok`, title: "Ya puedes trabajar como técnico.", body: "Cierra sesión y entra de nuevo para abrir tus pedidos.", to: "perfil" });
+        return items;
+      },
+      register(form) {
+        const email = String(form.email || "").trim().toLowerCase();
+        const badEmail = emailError(email);
+        if (badEmail) return badEmail;
+        if (state.users.some((u) => u.email === email)) return "Ya existe una cuenta con ese correo.";
+        const rawPassword = String(form.password || "");
+        const badPassword = passwordError(rawPassword);
+        if (badPassword) return badPassword;
+        const name = String(form.name || "").trim();
+        const badName = nameError(name);
+        if (badName) return badName;
+        const phone = String(form.phone || "").trim();
+        const badPhone = phoneError(phone);
+        if (badPhone) return badPhone;
+        setState((s) => ({
+          ...s,
+          users: [...s.users, { id: uid("u"), name, email, phone, password: hashPassword(rawPassword), role: "cliente", address: "" }],
+          session: { email, role: "cliente", exp: Date.now() + 7 * 24 * 3600000 },
+        }));
+        return "";
+      },
+      login(email, password) {
+        const account = userByEmail(email);
+        if (!account || !verifyPassword(password, account.password)) return "Correo o contraseña incorrectos. No se abre la app.";
+        if (account.role === "admin") return "El administrador entra en la web, no en la app.";
+        const hours = 24 * 7;
+        setState((s) => ({ ...s, session: { email: account.email, role: account.role, exp: Date.now() + hours * 3600000 } }));
+        return "";
+      },
+      logout() {
+        setState((s) => ({ ...s, session: null, cart: null, draft: null }));
+      },
+      setFilters(patch) {
+        setState((s) => ({ ...s, filters: { ...s.filters, ...patch } }));
+      },
+      setQuery(query) {
+        setState((s) => ({ ...s, filters: { ...s.filters, query } }));
+      },
+      setDraft(draft) {
+        setState((s) => ({ ...s, draft: { ...s.draft, ...draft } }));
+      },
+      schedule() {
+        const client = me();
+        if (!client || !state.draft?.techId || !state.draft?.service) return "Faltan los datos de la cita.";
+        if (!state.draft?.when) return "Elige día y hora.";
+        if (state.draft.home && !String(state.draft.address || "").trim()) return "Escribe la dirección donde hay que atenderte.";
+        if (debtOf(state, client.id)) return "debt";
+        const tech = techById(state.draft.techId);
+        if (!tech) return "Ese técnico ya no está disponible.";
+        const order = {
+          id: uid("o"),
+          clientId: client.id,
+          techId: tech.id,
+          oficio: tech.oficio,
+          service: state.draft.service,
+          when: state.draft.when,
+          where: state.draft.home ? "a domicilio" : "en su local",
+          address: state.draft.home ? state.draft.address.trim() : tech.place,
+          price: state.draft.price,
+          status: "por aceptar",
+          paid: false,
+        };
+        setState((s) => ({
+          ...s,
+          orders: [order, ...s.orders],
+          draft: null,
+          users: s.users.map((u) => (u.id === client.id && state.draft.home ? { ...u, address: state.draft.address.trim() } : u)),
+          log: [log("Citas", `${client.name} agendó ${order.service} con ${tech.name}.`), ...s.log],
+        }));
+        return "";
+      },
+      cancelOrder(id) {
+        const order = state.orders.find((o) => o.id === id);
+        if (!order || !["por aceptar", "aceptado", "esperando"].includes(order.status)) return "Ya no se puede cancelar.";
+        setState((s) => ({
+          ...s,
+          orders: s.orders.map((o) => (o.id === id ? { ...o, status: "cancelado" } : o)),
+          log: [log("Citas", `El usuario canceló ${order.service} (${order.when}).`), ...s.log],
+        }));
+        return "";
+      },
+      assignTech(orderId, techId) {
+        setState((s) => ({
+          ...s,
+          orders: s.orders.map((o) => (o.id === orderId ? { ...o, techId, status: "aceptado", reason: "" } : o)),
+        }));
+      },
+      pay({ orderId, card, exp, cvc, parts }) {
+        const invalid = cardError(card, exp, cvc);
+        if (invalid) return invalid;
+        if (parts) {
+          const product = state.products.find((p) => p.id === parts.productId);
+          if (!product) return "No hay producto en el carrito.";
+          if (parts.qty > product.stock) return `No puedes pedir más de ${product.stock}. El tope es el stock.`;
+          const total = product.price * parts.qty;
+          setState((s) => ({
+            ...s,
+            products: s.products.map((p) => (p.id === product.id ? { ...p, stock: p.stock - parts.qty } : p)),
+            payments: [{ id: uid("p"), clientId: me()?.id, techId: product.techId, concept: `${product.name} · refacción`, total, commission: 0, status: "Pagado", kind: "refaccion" }, ...s.payments],
+            cart: null,
+            log: [log("Pagos", `Se pagó ${product.name} por $${total}. Comisión $0. El stock bajó ${parts.qty}.`), ...s.log],
+          }));
+          return "";
+        }
+        const order = state.orders.find((o) => o.id === orderId);
+        if (!order) return "No hay un pedido para pagar.";
+        if (order.status !== "terminado") return "Solo se paga un servicio que ya confirmaste como terminado.";
+        const commission = Math.round(order.price * 0.1);
+        setState((s) => ({
+          ...s,
+          orders: s.orders.map((o) => (o.id === order.id ? { ...o, status: "pagado", paid: true } : o)),
+          techs: s.techs.map((t) => (t.id === order.techId ? { ...t, jobs: t.jobs + 1 } : t)),
+          payments: s.payments.some((p) => p.orderId === order.id)
+            ? s.payments.map((p) => (p.orderId === order.id ? { ...p, status: "Pagado", techId: order.techId } : p))
+            : [{ id: uid("p"), clientId: order.clientId, techId: order.techId, concept: order.service, total: order.price, commission, status: "Pagado", kind: "servicio", orderId: order.id }, ...s.payments],
+          log: [log("Pagos", `${nameOf(order.clientId)} pagó ${order.service} por $${order.price}.`), ...s.log],
+        }));
+        return "";
+      },
+      addReview(orderId, stars, text) {
+        const order = state.orders.find((o) => o.id === orderId);
+        if (!order || !order.paid) return "No se puede crear una reseña si el pedido no está pagado.";
+        if (state.reviews.some((r) => r.orderId === orderId)) return "Este pedido ya tiene una reseña.";
+        if (stars < 1 || stars > 5 || !String(text || "").trim()) return "La reseña es de 1 a 5 y lleva un comentario.";
+        const review = { id: uid("r"), orderId, clientId: order.clientId, techId: order.techId, stars, text: text.trim() };
+        setState((s) => ({
+          ...s,
+          reviews: [...s.reviews, review],
+          techs: s.techs.map((t) => {
+            if (t.id !== order.techId) return t;
+            const mine = [...s.reviews.filter((r) => r.techId === t.id), review];
+            const rating = Math.round((mine.reduce((sum, r) => sum + r.stars, 0) / mine.length) * 10) / 10;
+            return { ...t, rating };
+          }),
+        }));
+        return "";
+      },
+      acceptOrder(id) {
+        const tech = techAccount();
+        const order = state.orders.find((o) => o.id === id);
+        if (!tech || !order || order.techId !== tech.id || order.status !== "por aceptar") return "Ese pedido ya no está por aceptar.";
+        setState((s) => ({ ...s, orders: s.orders.map((o) => (o.id === id ? { ...o, status: "aceptado" } : o)) }));
+        return "";
+      },
+      rejectOrder(id, reason) {
+        const tech = techAccount();
+        const clean = String(reason || "").trim();
+        const order = state.orders.find((o) => o.id === id);
+        if (!tech || !order || order.techId !== tech.id || order.status !== "por aceptar") return "Ese pedido ya no está por aceptar.";
+        if (!clean) return "Escribe el motivo para rechazar.";
+        setState((s) => ({
+          ...s,
+          orders: s.orders.map((o) => (o.id === id ? { ...o, status: "esperando", techId: null, oficio: o.oficio || tech.oficio, reason: clean } : o)),
+        }));
+        return "";
+      },
+      advance(id) {
+        const tech = techAccount();
+        const order = state.orders.find((o) => o.id === id);
+        if (!tech || !order || order.techId !== tech.id) return "Esa cita no es tuya.";
+        const idx = FLOW.indexOf(order.status);
+        if (idx < 0 || idx >= 4) return "Solo puedes marcar el estado que sigue. Pagado lo pone el pago del cliente.";
+        const next = FLOW[idx + 1];
+        setState((s) => ({ ...s, orders: s.orders.map((o) => (o.id === id ? { ...o, status: next } : o)) }));
+        return "";
+      },
+      publishService(techId, service) {
+        const name = String(service.name || "").trim();
+        const price = Number(String(service.price || "").replace(/[^0-9.]/g, ""));
+        const owner = state.techs.find((t) => t.id === techId);
+        const rubro = { Electricista: "Electricidad", Plomero: "Plomería", Jardinero: "Jardín", Mecánico: "Mecánica" }[owner?.oficio] || owner?.oficio || "General";
+        if (!name || !price) return "Indica nombre y precio base.";
+        setState((s) => ({
+          ...s,
+          techs: s.techs.map((t) => {
+            if (t.id !== techId) return t;
+            const exists = t.services.some((sv) => sv.name.toLowerCase() === name.toLowerCase());
+            const services = exists
+              ? t.services.map((sv) => (sv.name.toLowerCase() === name.toLowerCase() ? { ...sv, price, home: !!service.home, time: service.time || sv.time } : sv))
+              : [...t.services, { id: uid("sv"), name, time: service.time || "1 h", home: !!service.home, price }];
+            return { ...t, place: service.place || t.place, services };
+          }),
+          catalog: s.catalog.some((c) => c.name.toLowerCase() === name.toLowerCase())
+            ? s.catalog.map((c) => (c.name.toLowerCase() === name.toLowerCase() ? { ...c, price, rubro } : c))
+            : [...s.catalog, { id: uid("cat"), name, rubro, price }],
+        }));
+        return "";
+      },
+      publishPart(techId, part) {
+        const name = String(part.name || "").trim();
+        const price = Number(String(part.price || "").replace(/[^0-9.]/g, ""));
+        const stock = Number(String(part.stock ?? "").replace(/[^0-9]/g, ""));
+        if (!name || !price || Number.isNaN(stock)) return "Faltan nombre, precio o existencias.";
+        setState((s) => {
+          const existing = s.products.find((p) => p.techId === techId && p.name.toLowerCase() === name.toLowerCase());
+          const category = part.category || "Electricidad";
+          const next = {
+            name,
+            category,
+            price,
+            stock,
+            techId,
+            place: part.place,
+            image: part.image || imageForCategory(category),
+            detail: part.detail || `Se recoge en ${part.place || "el punto de atención"}. Sin envío a domicilio.`,
+          };
+          return {
+            ...s,
+            products: existing
+              ? s.products.map((p) => (p.id === existing.id ? { ...p, ...next } : p))
+              : [...s.products, { ...next, id: uid("pr") }],
+          };
+        });
+        return "";
+      },
+      setCart(cart) {
+        setState((s) => ({ ...s, cart }));
+      },
+      setApplicationDraft(applicationDraft) {
+        setState((s) => ({ ...s, applicationDraft }));
+      },
+      submitApplication(form) {
+        const services = (form.services || []).filter((sv) => String(sv.name || "").trim() && Number(sv.price) > 0);
+        const required = [form.oficio, form.phone, form.zone, form.place, form.idFile];
+        if (required.some((v) => !String(v || "").trim()) || !services.length) return "Completa oficio, teléfono, zona, punto de atención, identificación y al menos un servicio con precio.";
+        const badPhone = phoneError(form.phone);
+        if (badPhone) return badPhone;
+        const client = me();
+        if (!client) return "Entra a tu cuenta para enviar la solicitud.";
+        if (client.role !== "cliente") return "Esta cuenta ya no puede enviar una solicitud de cliente.";
+        const summary = services.map((sv) => `${sv.name.trim()} $${sv.price}${sv.home ? " a domicilio" : " en su local"}`).join(" y ");
+        setState((s) => ({
+          ...s,
+          applicationDraft: null,
+          applications: [
+            {
+              id: uid("sol"),
+              userId: client.id,
+              name: client.name,
+              oficio: form.oficio.trim(),
+              phone: form.phone.trim(),
+              zone: form.zone.trim(),
+              place: form.place.trim(),
+              when: stamp().date,
+              status: "pendiente",
+              services: summary,
+              serviceList: services.map((sv) => ({ name: sv.name.trim(), price: Number(sv.price), home: !!sv.home })),
+              idFile: form.idFile,
+            },
+            ...s.applications.filter((a) => a.userId !== client.id || a.status === "rechazada"),
+          ],
+        }));
+        return "";
+      },
+      updateProfile(patch) {
+        if (!user) return "Entra a tu cuenta.";
+        const name = String(patch.name ?? user.name).trim();
+        const phone = String(patch.phone ?? user.phone).trim();
+        const badName = nameError(name);
+        if (badName) return badName;
+        const badPhone = phoneError(phone);
+        if (badPhone) return badPhone;
+        setState((s) => ({
+          ...s,
+          users: s.users.map((u) => (u.id === user.id ? { ...u, name, phone } : u)),
+          techs: s.techs.map((t) => (t.id === user.id || t.email === user.email ? { ...t, name, phone, place: patch.place || t.place, zone: patch.zone || t.zone } : t)),
+        }));
+        return "";
+      },
+    };
+  }, [state]);
+
+  return <StoreContext.Provider value={api}>{children}</StoreContext.Provider>;
+}

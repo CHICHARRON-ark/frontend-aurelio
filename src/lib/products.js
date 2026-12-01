@@ -1,23 +1,23 @@
 const BY_ID = {
-  foco: "/products/foco.svg",
-  cinta: "/products/cinta.svg",
-  "llave-paso": "/products/llave.svg",
-  bateria: "/products/bateria.svg",
+  foco: "/products/foco.jpg",
+  cinta: "/products/cinta.jpg",
+  "llave-paso": "/products/llave.jpg",
+  bateria: "/products/bateria.jpg",
 };
 
 const BY_CATEGORY = {
-  Electricidad: "/products/foco.svg",
-  Plomería: "/products/llave.svg",
-  Jardín: "/products/jardin.svg",
-  Mecánica: "/products/bateria.svg",
+  Electricidad: "/products/foco.jpg",
+  Plomería: "/products/llave.jpg",
+  Jardín: "/products/jardin.jpg",
+  Mecánica: "/products/bateria.jpg",
 };
 
 export function productImage(product) {
-  if (product?.image) return product.image;
+  if (product?.image) return String(product.image).replace(/\.svg$/, ".jpg");
   if (product?.id && BY_ID[product.id]) return BY_ID[product.id];
-  return BY_CATEGORY[product?.category] || "/products/foco.svg";
+  return BY_CATEGORY[product?.category] || "/products/foco.jpg";
 }
 
 export function imageForCategory(category) {
-  return BY_CATEGORY[category] || "/products/foco.svg";
+  return BY_CATEGORY[category] || "/products/foco.jpg";
 }

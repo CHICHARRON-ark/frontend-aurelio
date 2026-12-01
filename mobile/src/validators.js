@@ -33,6 +33,20 @@ export function maskPhone(value) {
   return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
 }
 
+export function maskCard(value) {
+  return digitsOnly(value, 16).replace(/(\d{4})(?=\d)/g, "$1 ").trim();
+}
+
+export function maskExp(value) {
+  const digits = digitsOnly(value, 4);
+  if (digits.length <= 2) return digits;
+  return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+}
+
+export function maskCvc(value) {
+  return digitsOnly(value, 4);
+}
+
 export function nameError(value) {
   if (String(value || "").trim().length < 2) return "Escribe tu nombre.";
   return "";

@@ -1,5 +1,14 @@
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
+export function artKind(product) {
+  const src = `${product?.image || ""} ${product?.id || ""} ${product?.category || ""}`;
+  if (/cinta/i.test(src)) return "cinta";
+  if (/llave|plomer/i.test(src)) return "llave";
+  if (/bateria|mec[aá]n/i.test(src)) return "bateria";
+  if (/jardin|jard[ií]n/i.test(src)) return "jardin";
+  return "foco";
+}
+
 export function ProductArt({ kind = "foco", size = 64 }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 160 160">

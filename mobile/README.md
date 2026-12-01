@@ -1,6 +1,6 @@
 # ServiFix móvil (Expo)
 
-App de cliente y técnico. El admin sigue en la web.
+Misma app de cliente y técnico que el emulador web: inicio, oficios, citas, tienda con imágenes, pago y cuenta de técnico. El admin sigue en la web.
 
 ```bash
 cd mobile
